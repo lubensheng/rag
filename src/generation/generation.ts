@@ -5,8 +5,8 @@
 import OpenAI from "openai";
 
 const getPrompt = (context: string, question: string) => {
-  return `请根据下面的资料回答用户的问题，资料里没有的就说不知道。资料${context}, 问题：${question}`
-}
+  return `请根据下面的资料回答用户的问题，资料里没有的就说不知道。资料${context}, 问题：${question}`;
+};
 
 class Generation {
   client: OpenAI;
@@ -15,7 +15,7 @@ class Generation {
   public constructor() {
     this.client = new OpenAI({
       baseURL: process.env.api_url,
-      apiKey: process.env.api_key
+      apiKey: process.env.api_key,
     });
     this.model = process.env.chat_model;
   }
@@ -23,9 +23,9 @@ class Generation {
   public async answer(context: string, question: string): Promise<string> {
     const response = await this.client.chat.completions.create({
       model: this.model,
-      messages: [{ role: 'user', content: getPrompt(context, question) }]
-    })
-    return response.choices[0]?.message?.content || '';
+      messages: [{ role: "user", content: getPrompt(context, question) }],
+    });
+    return response.choices[0]?.message?.content || "";
   }
 }
 

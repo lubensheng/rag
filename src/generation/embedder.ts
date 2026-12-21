@@ -50,7 +50,7 @@ class Embedder {
       model: this.model,
       input: text,
     });
-    return res.data[0]?.embedding
+    return res.data[0]?.embedding;
   }
 
   private async saveDocVector(chunks: Chunk[], docName: string) {
@@ -61,9 +61,11 @@ class Embedder {
 
   public async embed(text: string, fileName: string) {
     const historyChunks = await this.loadCurrentFileVecChunks();
-    const currentHistoryChunks = historyChunks.find(item => item.fileName === fileName);
+    const currentHistoryChunks = historyChunks.find(
+      (item) => item.fileName === fileName,
+    );
     if (currentHistoryChunks) {
-      logger.info('命中当前缓存的向量' + fileName);
+      logger.info("命中当前缓存的向量" + fileName);
       return [currentHistoryChunks];
     }
     const chunks = await splitter.splitText(text);
@@ -75,11 +77,12 @@ class Embedder {
           fileName: fileName,
           text: chunkText,
           vector: vec,
-          model: this.model
+          model: this.model,
         });
       }
     }
     await this.saveDocVector(allChunks, fileName);
+    this.logEmbedding(this.model, fileName, allChunks);
     return allChunks;
   }
 
@@ -88,8 +91,8 @@ class Embedder {
       logger.warn("没有解析到对应的向量");
       return;
     }
-    const rows = [...chunks.map(c => c.map(c1 => c1.vector))][0];
-    return new (Matrix as any)(rows)
+    const rows = [...chunks.map((c) => c.map((c1) => c1.vector))][0];
+    return new (Matrix as any)(rows);
   }
 
   public async saveMatrixByFlie(data: []) {
@@ -98,21 +101,33 @@ class Embedder {
     await fs.writeFile(targetPath, data, "utf-8");
   }
 
-  // 读取当前已经交给embeding模型跑过的向量数据
+  // 读取当前已经交给embedding模型跑过的向量数据
   private async loadCurrentFileVecChunks(): Promise<Chunk[]> {
-    const all: Chunk[] = []
+    const all: Chunk[] = [];
     const reader = await fs.readdir(VEC_DIR, { withFileTypes: true });
     for (const e of reader) {
-      if (e.isFile() && e.name.endsWith('.json')) {
+      if (e.isFile() && e.name.endsWith(".json")) {
         const filePath = path.join(VEC_DIR, e.name);
-        const fileContent = JSON.parse(await fs.readFile(filePath, 'utf-8'))
-        const originalName = path.basename(e.name, '.json');
+        const fileContent = JSON.parse(await fs.readFile(filePath, "utf-8"));
+        const originalName = path.basename(e.name, ".json");
         for (const c of fileContent) {
-          all.push({ ...c, fileName: originalName })
+          all.push({ ...c, fileName: originalName });
         }
       }
     }
     return all;
+  }
+
+  private logEmbedding(
+    model: string,
+    currentFileName: string,
+    chunks: Chunk[],
+  ) {
+    logger.info("当前embedding模型" + model);
+    logger.info("当前文件名称" + currentFileName);
+    chunks.forEach((chunk) => {
+      logger.info("当前切片向量长度" + chunk.vector.length);
+    });
   }
 }
 

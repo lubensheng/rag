@@ -1,5 +1,5 @@
-import fs from 'fs/promises'
-import Document from '../document.js';
+import fs from "fs/promises";
+import Document from "../document.js";
 
 class MdParser {
   path: string;
@@ -10,7 +10,7 @@ class MdParser {
   }
   async parse() {
     const content = await fs.readFile(this.path, "utf-8");
-    return new Document(this.fileName, content)
+    return new Document(this.fileName, content);
   }
 }
 
