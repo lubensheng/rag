@@ -2,6 +2,8 @@ import OpenAI from "openai";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import path from "path";
 import fs from "fs/promises";
+import Matrix from "ml-matrix";
+import logger from "../logger.js";
 
 const VEC_DIR = path.join(process.cwd(), "vec");
 
@@ -19,10 +21,17 @@ const splitter = new RecursiveCharacterTextSplitter({
   chunkOverlap: 80,
 });
 
+/**
+ * @fileName 文件名称带后缀
+ * @text 文件内容 切块后的
+ * @vector 向量
+ * @model embedding模型
+ */
 type Chunk = {
   fileName: string;
   text: string;
   vector: number[];
+  model: string;
 };
 
 class Embedder {
@@ -41,7 +50,7 @@ class Embedder {
       model: this.model,
       input: text,
     });
-    return res.data[0]?.embedding || [];
+    return res.data[0]?.embedding
   }
 
   private async saveDocVector(chunks: Chunk[], docName: string) {
@@ -54,9 +63,8 @@ class Embedder {
     const historyChunks = await this.loadCurrentFileVecChunks();
     const currentHistoryChunks = historyChunks.find(item => item.fileName === fileName);
     if (currentHistoryChunks) {
-      console.log('命中当前缓存的向量');
-      console.log(currentHistoryChunks);
-      return currentHistoryChunks;
+      logger.info('命中当前缓存的向量' + fileName);
+      return [currentHistoryChunks];
     }
     const chunks = await splitter.splitText(text);
     const allChunks: Chunk[] = [];
@@ -67,11 +75,27 @@ class Embedder {
           fileName: fileName,
           text: chunkText,
           vector: vec,
+          model: this.model
         });
       }
     }
     await this.saveDocVector(allChunks, fileName);
     return allChunks;
+  }
+
+  public allVectorTransformMatrix(chunks: Chunk[][]) {
+    if (chunks.length === 0) {
+      logger.warn("没有解析到对应的向量");
+      return;
+    }
+    const rows = [...chunks.map(c => c.map(c1 => c1.vector))][0];
+    return new (Matrix as any)(rows)
+  }
+
+  public async saveMatrixByFlie(data: []) {
+    await ensureVecDir();
+    const targetPath = path.join(VEC_DIR, `vector.npy`);
+    await fs.writeFile(targetPath, data, "utf-8");
   }
 
   // 读取当前已经交给embeding模型跑过的向量数据
