@@ -8,3 +8,7 @@
 6. rerank_model=rerank模型
 
 - 输入这个进入对话 `npm run dev -- --chat` 会根据对话内容筛选对应的文章， generation类是生成对话的，然后你把筛选到的文章还有问题放进上下文就可以就行了
+
+- file-model 就是普通文件存储向量
+- pg-vecor 就是会引入向量数据 pgvector 目前未实现
+- 最新的master 就是普通文件
