@@ -3,6 +3,9 @@ import * as readline from "readline";
 import { loadDocuments } from "./indexing/loader.js";
 import Embedder from "./generation/embedder.js";
 import { Command } from "commander";
+import search from "./indexing/search.js";
+import buildIndex, { loadIndex, saveIndex } from "./indexing/index.js";
+import Reranker from "./indexing/reranker.js";
 console.log(process.env.api_key);
 const program = new Command();
 program.option("--chat", "开启交互式控制台输入").parse();
@@ -20,7 +23,9 @@ async function runChat() {
   function ask(q: string): Promise<string> {
     return new Promise((resolve) => rl.question(q, (v) => resolve(v.trim())));
   }
-
+  const indexes = await loadIndex();
+  const embedder = new Embedder();
+  const rerank = new Reranker();
   console.log("chat 模式已开启，输入 exit 退出");
   while (true) {
     const text = await ask("> ");
@@ -29,22 +34,18 @@ async function runChat() {
       break;
     }
     console.log("收到：", text);
+    const hits = await search(indexes, embedder, text, 5);
+    const rerankHits = await rerank.rerank(text, hits, 3);
+    console.log(rerankHits);
   }
 }
 
-function indexing() {
-  // loadDocuments().then(async (res) => {
-  //   const embedder = new Embedder();
-  //   const allChunks = [];
-  //   for (let i = 0; i < res.length; i++) {
-  //     const name = res[i]!.name;
-  //     const text = res[i]!.text;
-  //     const r = await embedder.embed(text, name);
-  //     allChunks.push(r);
-  //   }
-  //   const allMatrix = embedder.allVectorTransformMatrix(allChunks);
-  //   embedder.saveMatrixByFlie(allMatrix);
-  // });
+async function indexing() {
+  const res = await loadDocuments();
+  const embedder = new Embedder();
+  console.log(res);
+  const indexes = await buildIndex(res, embedder);
+  saveIndex(indexes);
 }
 
 async function main() {
